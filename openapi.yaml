@@ -1,0 +1,1053 @@
+openapi: 3.1.0
+info:
+  title: Velai Local Agent Control API
+  version: 1.0.0
+  description: |
+    Local HTTP API for AI agent control of Velai offline-first workspace.
+    
+    Runs at `http://127.0.0.1:4137` when Velai desktop app is active.
+    
+    **Authentication:** First mutation requires user approval via desktop prompt.
+    Include `X-Agent-Session: <your-session-id>` header for session tracking.
+    
+    **Real-time updates:** Desktop UI syncs automatically on mutations (< 100ms latency).
+    
+    **Local-only access:** API only accessible from 127.0.0.1 (security by design).
+  contact:
+    name: Velai Support
+    url: https://github.com/Manvendra-div/velai
+  license:
+    name: Proprietary
+    url: https://github.com/Manvendra-div/velai
+
+servers:
+  - url: http://127.0.0.1:4137
+    description: Local Velai instance (default)
+
+security:
+  - AgentSession: []
+
+components:
+  securitySchemes:
+    AgentSession:
+      type: apiKey
+      in: header
+      name: X-Agent-Session
+      description: |
+        Session identifier for agent permission tracking.
+        
+        On first mutation, Velai displays a desktop prompt.
+        User must click "Allow access" to proceed.
+        
+        Subsequent requests in same session bypass prompt for 24 hours.
+
+  schemas:
+    Project:
+      type: object
+      title: Project
+      description: A top-level container for related work
+      required:
+        - id
+        - name
+        - status
+        - created_at
+        - updated_at
+        - order_index
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier (read-only after creation)
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Project name
+        description:
+          type: string
+          nullable: true
+          description: Optional project description (markdown-aware)
+        status:
+          type: string
+          enum:
+            - active
+            - archived
+          description: Project visibility status
+        is_encrypted:
+          type: boolean
+          description: |
+            If true, todos/steps are hidden until project is unlocked
+            with password via POST /api/projects/unlock
+        created_at:
+          type: integer
+          format: int64
+          description: Unix timestamp in milliseconds (read-only)
+        updated_at:
+          type: integer
+          format: int64
+          description: Last modification timestamp in milliseconds (read-only)
+        order_index:
+          type: integer
+          description: Manual ordering index (for future drag-drop)
+
+    Todo:
+      type: object
+      title: Todo
+      description: An actionable task within a project
+      required:
+        - id
+        - project_id
+        - title
+        - status
+        - priority
+        - created_at
+        - updated_at
+        - order_index
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier (read-only)
+        project_id:
+          type: string
+          format: uuid
+          description: Parent project ID (immutable)
+        title:
+          type: string
+          minLength: 1
+          description: Task title
+        status:
+          type: string
+          enum:
+            - todo
+            - in_progress
+            - done
+          description: Current task status
+        priority:
+          type: string
+          enum:
+            - low
+            - medium
+            - high
+          description: Task priority level
+        due_date:
+          type: integer
+          format: int64
+          nullable: true
+          description: Due date as Unix timestamp in milliseconds
+        tags:
+          type: array
+          items:
+            type: string
+          description: Array of tag strings
+        created_at:
+          type: integer
+          format: int64
+          description: Creation timestamp in milliseconds (read-only)
+        updated_at:
+          type: integer
+          format: int64
+          description: Last modification timestamp in milliseconds (read-only)
+        order_index:
+          type: integer
+          description: Manual ordering within project
+
+    Step:
+      type: object
+      title: Step
+      description: A richly formatted sub-task within a todo (5 kinds supported)
+      required:
+        - id
+        - todo_id
+        - kind
+        - content
+        - done
+        - created_at
+        - updated_at
+        - order_index
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier (read-only)
+        todo_id:
+          type: string
+          format: uuid
+          description: Parent todo ID (immutable)
+        kind:
+          type: string
+          enum:
+            - markdown
+            - code
+            - checklist
+            - link
+            - table
+          description: Content type determines schema of `content` field
+        content:
+          type: object
+          description: Content shape varies by `kind` (see schemas below)
+        done:
+          type: boolean
+          description: Independent completion status (separate from todo status)
+        created_at:
+          type: integer
+          format: int64
+          description: Creation timestamp in milliseconds (read-only)
+        updated_at:
+          type: integer
+          format: int64
+          description: Last modification timestamp in milliseconds (read-only)
+        order_index:
+          type: integer
+          description: Manual ordering within todo
+
+    MarkdownContent:
+      type: object
+      title: Markdown Step Content
+      description: Rich text with markdown formatting
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: Markdown-formatted text
+
+    CodeContent:
+      type: object
+      title: Code Step Content
+      description: Syntax-highlighted code snippet
+      required:
+        - language
+        - code
+      properties:
+        language:
+          type: string
+          description: Programming language identifier
+          examples:
+            - typescript
+            - python
+            - rust
+            - javascript
+            - sql
+        code:
+          type: string
+          description: Source code text
+
+    ChecklistContent:
+      type: object
+      title: Checklist Step Content
+      description: Interactive sub-task list
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - text
+              - checked
+            properties:
+              text:
+                type: string
+                description: Checklist item text
+              checked:
+                type: boolean
+                description: Completion status
+          minItems: 1
+
+    LinkContent:
+      type: object
+      title: Link Step Content
+      description: Reference link with metadata
+      required:
+        - title
+        - url
+      properties:
+        title:
+          type: string
+          description: Link display title
+        url:
+          type: string
+          format: uri
+          description: Full URL
+        description:
+          type: string
+          nullable: true
+          description: Optional link description
+
+    TableContent:
+      type: object
+      title: Table Step Content
+      description: Structured tabular data
+      required:
+        - rows
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - cells
+            properties:
+              cells:
+                type: array
+                items:
+                  type: string
+                minItems: 1
+          minItems: 1
+
+    WorkspaceData:
+      type: object
+      title: Workspace Data
+      description: All projects, todos, and steps (unencrypted only)
+      required:
+        - projects
+        - todos
+        - steps
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        todos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Todo'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+
+    UnlockedProjectData:
+      type: object
+      title: Unlocked Project Data
+      description: Decrypted project with its todos and steps
+      required:
+        - project
+        - todos
+        - steps
+      properties:
+        project:
+          $ref: '#/components/schemas/Project'
+        todos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Todo'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+
+    Error:
+      type: object
+      title: Error Response
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error message
+        details:
+          type: object
+          description: Additional error context
+
+paths:
+  /api/data:
+    get:
+      summary: Get all workspace data
+      operationId: getWorkspaceData
+      security:
+        - {}
+      description: |
+        Fetch all active projects with their unencrypted todos and steps.
+        
+        Encrypted projects are excluded (use POST /api/projects/unlock first).
+        
+        No authentication required.
+      tags:
+        - Workspace
+      responses:
+        '200':
+          description: Workspace data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceData'
+              examples:
+                basic:
+                  value:
+                    projects:
+                      - id: "550e8400-e29b-41d4-a716-446655440000"
+                        name: "API Refactor"
+                        status: active
+                        is_encrypted: false
+                        created_at: 1694524800000
+                        updated_at: 1694611200000
+                        order_index: 0
+                    todos:
+                      - id: "550e8400-e29b-41d4-a716-446655440001"
+                        project_id: "550e8400-e29b-41d4-a716-446655440000"
+                        title: "Implement rate limiting"
+                        status: todo
+                        priority: high
+                        due_date: null
+                        tags: ["backend"]
+                        created_at: 1694524800000
+                        updated_at: 1694611200000
+                        order_index: 0
+                    steps:
+                      - id: "550e8400-e29b-41d4-a716-446655440002"
+                        todo_id: "550e8400-e29b-41d4-a716-446655440001"
+                        kind: markdown
+                        content:
+                          text: "## Implementation\n\nUse token bucket"
+                        done: false
+                        created_at: 1694524800000
+                        updated_at: 1694611200000
+                        order_index: 0
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/projects:
+    post:
+      summary: Create new project
+      operationId: createProject
+      description: Create a new project in the workspace
+      tags:
+        - Projects
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type: string
+                  nullable: true
+            examples:
+              basic:
+                value:
+                  name: "API Refactor"
+                  description: "Modernize REST endpoints"
+      responses:
+        '200':
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '403':
+          description: Session not approved by user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/projects/{id}:
+    put:
+      summary: Update project
+      operationId: updateProject
+      description: Modify an existing project
+      tags:
+        - Projects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Project ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - status
+                - order_index
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                description:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum:
+                    - active
+                    - archived
+                order_index:
+                  type: integer
+      responses:
+        '200':
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete project
+      operationId: deleteProject
+      description: |
+        Delete a project and all its todos and steps (cascade).
+        
+        **Warning:** This action is irreversible.
+      tags:
+        - Projects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted successfully
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/projects/unlock:
+    post:
+      summary: Unlock encrypted project
+      operationId: unlockProject
+      description: |
+        Authenticate with a project password to decrypt and retrieve its todos/steps.
+        
+        Does not require session approval (read-only).
+      tags:
+        - Projects
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - project_id
+                - password
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Project unlocked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlockedProjectData'
+        '401':
+          description: Invalid password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/projects/{id}/password:
+    post:
+      summary: Set or remove project encryption
+      operationId: setProjectPassword
+      description: |
+        Encrypt a project with a password or remove existing encryption.
+        
+        Set `password` to a string to encrypt, or `null` to decrypt.
+      tags:
+        - Projects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+                  nullable: true
+                  description: "Encryption password, or null to remove encryption"
+      responses:
+        '200':
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/todos:
+    post:
+      summary: Create new todo
+      operationId: createTodo
+      description: Create a new todo within a project
+      tags:
+        - Todos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - project_id
+                - title
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  minLength: 1
+                status:
+                  type: string
+                  enum:
+                    - todo
+                    - in_progress
+                    - done
+                  default: todo
+                priority:
+                  type: string
+                  enum:
+                    - low
+                    - medium
+                    - high
+                  default: medium
+                due_date:
+                  type: integer
+                  format: int64
+                  nullable: true
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  default: []
+      responses:
+        '200':
+          description: Created todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/todos/{id}:
+    put:
+      summary: Update todo
+      operationId: updateTodo
+      description: Modify an existing todo
+      tags:
+        - Todos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - project_id
+                - title
+                - status
+                - priority
+                - order_index
+                - tags
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                  minLength: 1
+                status:
+                  type: string
+                  enum:
+                    - todo
+                    - in_progress
+                    - done
+                priority:
+                  type: string
+                  enum:
+                    - low
+                    - medium
+                    - high
+                due_date:
+                  type: integer
+                  format: int64
+                  nullable: true
+                order_index:
+                  type: integer
+                tags:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Updated todo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Todo not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete todo
+      operationId: deleteTodo
+      description: Delete a todo and all its steps
+      tags:
+        - Todos
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted successfully
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Todo not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/steps:
+    post:
+      summary: Create new step
+      operationId: createStep
+      description: |
+        Add a new step to a todo.
+        
+        Content schema depends on `kind`:
+        - `markdown`: { text: string }
+        - `code`: { language: string, code: string }
+        - `checklist`: { items: Array<{ text: string, checked: boolean }> }
+        - `link`: { title: string, url: string, description?: string }
+        - `table`: { rows: Array<{ cells: string[] }> }
+      tags:
+        - Steps
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - todo_id
+                - kind
+                - content
+              properties:
+                todo_id:
+                  type: string
+                  format: uuid
+                kind:
+                  type: string
+                  enum:
+                    - markdown
+                    - code
+                    - checklist
+                    - link
+                    - table
+                content:
+                  type: object
+                  description: Content schema varies by kind
+      responses:
+        '200':
+          description: Created step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Step'
+        '400':
+          description: Invalid step content schema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Todo not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/steps/{id}:
+    put:
+      summary: Update step
+      operationId: updateStep
+      description: Modify an existing step
+      tags:
+        - Steps
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - todo_id
+                - kind
+                - content
+                - done
+                - order_index
+              properties:
+                todo_id:
+                  type: string
+                  format: uuid
+                kind:
+                  type: string
+                  enum:
+                    - markdown
+                    - code
+                    - checklist
+                    - link
+                    - table
+                content:
+                  type: object
+                done:
+                  type: boolean
+                order_index:
+                  type: integer
+      responses:
+        '200':
+          description: Updated step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Step'
+        '400':
+          description: Invalid step content schema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Step not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      summary: Delete step
+      operationId: deleteStep
+      description: Remove a single step
+      tags:
+        - Steps
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted successfully
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Step not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/batch-delete:
+    post:
+      summary: Batch delete entities
+      operationId: batchDelete
+      description: |
+        Delete multiple projects, todos, and/or steps in one operation.
+        
+        Cascade rules apply:
+        - Deleting a project deletes all its todos and steps
+        - Deleting a todo deletes all its steps
+      tags:
+        - Batch Operations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  default: []
+                todo_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  default: []
+                step_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  default: []
+      responses:
+        '204':
+          description: Batch deletion completed
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+tags:
+  - name: Workspace
+    description: Global workspace operations
+  - name: Projects
+    description: Project CRUD and encryption
+  - name: Todos
+    description: Todo CRUD
+  - name: Steps
+    description: Step CRUD (5 content kinds)
+  - name: Batch Operations
+    description: Bulk operations
+

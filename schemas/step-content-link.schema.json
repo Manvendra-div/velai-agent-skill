@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Link Step Content",
+  "type": "object",
+  "required": ["title", "url"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Link display title"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Full URL (http/https)"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional link description"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Code Step Content",
+  "type": "object",
+  "required": ["language", "code"],
+  "properties": {
+    "language": {
+      "type": "string",
+      "description": "Programming language identifier",
+      "examples": ["typescript", "python", "rust", "javascript", "sql", "bash", "go"]
+    },
+    "code": {
+      "type": "string",
+      "description": "Source code text"
+    }
+  },
+  "additionalProperties": false
+}

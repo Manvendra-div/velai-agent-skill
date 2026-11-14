@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""
+Example: Generate an automated daily standup report from Velai workspace.
+
+Shows how to fetch completed work from yesterday and format it as markdown.
+"""
+
+import requests
+import json
+from datetime import datetime, timedelta
+
+API_BASE = "http://127.0.0.1:4137"
+
+def get_workspace():
+    """Fetch all workspace data."""
+    try:
+        response = requests.get(f"{API_BASE}/api/data", timeout=5)
+        response.raise_for_status()
+        return response.json()
+    except requests.exceptions.ConnectionError:
+        print("❌ ERROR: Cannot connect to Velai at", API_BASE)
+        print("Make sure Velai desktop app is running")
+        return None
+
+def generate_standup_report():
+    """Generate a standup report of yesterday's work."""
+    print("=== Velai: Daily Standup Report Generator ===\n")
+    
+    # Fetch workspace
+    print("1. Fetching workspace...")
+    workspace = get_workspace()
+    
+    if not workspace:
+        return
+    
+    print(f"✓ Loaded {len(workspace['projects'])} projects, "
+          f"{len(workspace['todos'])} todos, "
+          f"{len(workspace['steps'])} steps\n")
+    
+    # Calculate yesterday's timeframe
+    now = datetime.now()
+    yesterday_start = int((now - timedelta(days=1)).timestamp() * 1000)
+    
+    print("2. Analyzing completed work from yesterday...")
+    
+    # Find completed todos from yesterday
+    completed_yesterday = [
+        todo for todo in workspace["todos"]
+        if todo["status"] == "done" and todo["updated_at"] > yesterday_start
+    ]
+    
+    print(f"✓ Found {len(completed_yesterday)} completed todos\n")
+    
+    # Build project lookup
+    projects = {p["id"]: p for p in workspace["projects"]}
+    steps_by_todo = {}
+    for step in workspace["steps"]:
+        if step["todo_id"] not in steps_by_todo:
+            steps_by_todo[step["todo_id"]] = []
+        steps_by_todo[step["todo_id"]].append(step)
+    
+    # Generate markdown report
+    print("3. Generating report...\n")
+    report = []
+    report.append("# Daily Standup Report")
+    report.append(f"**Date:** {(now - timedelta(days=1)).strftime('%A, %B %d, %Y')}\n")
+    
+    if not completed_yesterday:
+        report.append("No completed items yesterday.\n")
+    else:
+        report.append(f"## Summary\n**{len(completed_yesterday)} todos completed**\n")
+        
+        # Group by project
+        by_project = {}
+        for todo in completed_yesterday:
+            proj_id = todo["project_id"]
+            proj_name = projects[proj_id]["name"]
+            if proj_name not in by_project:
+                by_project[proj_name] = []
+            by_project[proj_name].append(todo)
+        
+        # Generate grouped output
+        report.append("## Completed Work\n")
+        for proj_name, todos in sorted(by_project.items()):
+            report.append(f"### {proj_name}")
+            for todo in todos:
+                priority_emoji = {"high": "🔴", "medium": "🟡", "low": "🟢"}.get(
+                    todo["priority"], "⚪"
+                )
+                report.append(f"- {priority_emoji} **{todo['title']}**")
+                
+                # Show associated steps
+                steps = steps_by_todo.get(todo["id"], [])[:3]  # Show up to 3 steps
+                for step in steps:
+                    if step["kind"] == "markdown":
+                        preview = step["content"]["text"][:50]
+                        report.append(f"  - {preview}...")
+                    elif step["kind"] == "checklist":
+                        checked = sum(1 for item in step["content"]["items"] if item["checked"])
+                        total = len(step["content"]["items"])
+                        report.append(f"  - Checklist: {checked}/{total} done")
+                    else:
+                        report.append(f"  - {step['kind'].capitalize()}")
+            
+            report.append("")
+    
+    # Print report
+    print("\n" + "=" * 50)
+    report_text = "\n".join(report)
+    print(report_text)
+    print("=" * 50)
+    
+    # Save report to file
+    filename = f"standup-{(now - timedelta(days=1)).strftime('%Y-%m-%d')}.md"
+    with open(filename, "w") as f:
+        f.write(report_text)
+    
+    print(f"\n✅ Report saved to: {filename}")
+
+if __name__ == "__main__":
+    generate_standup_report()

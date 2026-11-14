@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Checklist Step Content",
+  "type": "object",
+  "required": ["items"],
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["text", "checked"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Checklist item text"
+          },
+          "checked": {
+            "type": "boolean",
+            "description": "Completion status"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

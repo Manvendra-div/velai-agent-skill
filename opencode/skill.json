@@ -1,0 +1,48 @@
+{
+  "$schema": "https://opencode.ai/skill.json",
+  "id": "velai-agent-control",
+  "name": "Velai Agent Control",
+  "version": "1.0.0",
+  "description": "AI agent control interface for Velai offline-first task manager. Provides complete architectural context and local HTTP API reference (port 4137) for managing Projects → Todos → Steps with 5 content kinds.",
+  "author": "Manvendra Singh",
+  "license": "LicenseRef-Proprietary",
+  "instructions": "instructions.md",
+  "keywords": [
+    "velai",
+    "task-management",
+    "productivity",
+    "local-first",
+    "api",
+    "offline",
+    "workspace"
+  ],
+  "triggers": [
+    "velai",
+    "velai workspace",
+    "velai api",
+    "velai agent",
+    "local task manager",
+    "http://127.0.0.1:4137",
+    "offline task management",
+    "project todo step",
+    "add project",
+    "create todo",
+    "add step",
+    "rate limiting",
+    "batch delete"
+  ],
+  "capabilities": {
+    "read": "Query all projects, todos, and steps",
+    "write": "Create and modify workspace entities",
+    "encryption": "Encrypt/decrypt projects with passwords",
+    "batch_operations": "Delete multiple items efficiently"
+  },
+  "platforms": [
+    "opencode",
+    "claude-desktop",
+    "cline",
+    "cursor",
+    "aider",
+    "http-client"
+  ]
+}
