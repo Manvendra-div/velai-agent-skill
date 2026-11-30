@@ -1,7 +1,7 @@
 {
   "name": "velai-mcp-server",
   "version": "1.0.0",
-  "description": "MCP server for Velai agent control - works with Claude Desktop, Cline, and other MCP clients",
+  "description": "Secure stdio MCP bridge from Claude, Cursor, Cline, Windsurf, and OpenCode to the local Velai desktop API",
   "main": "index.js",
   "type": "module",
   "bin": {
@@ -9,20 +9,31 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node tests/test.js"
+    "test": "node --test test/*.test.js",
+    "check": "node --check index.js"
   },
   "keywords": [
     "mcp",
     "velai",
     "agent",
     "task-management",
-    "offline-first"
+    "offline-first",
+    "stdio",
+    "claude-desktop",
+    "cursor",
+    "cline",
+    "windsurf",
+    "opencode"
   ],
   "author": "Manvendra Singh",
-  "license": "Proprietary",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^0.5.0",
-    "axios": "^1.6.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "yaml": "^2.6.1"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -33,5 +44,12 @@
   },
   "bugs": {
     "url": "https://github.com/Manvendra-div/velai/issues"
-  }
+  },
+  "homepage": "https://github.com/Manvendra-div/velai-agent-skill",
+  "files": [
+    "index.js",
+    "src",
+    "README.md",
+    "LICENSE"
+  ]
 }

@@ -14,12 +14,12 @@
 
 ### Usage Guides
 - ✅ **HOW_TO_USE_CLAUDE.md** — Complete Claude Desktop usage guide
-- ✅ **SKILL.md** — 18,000+ word full API reference
+- ✅ **SKILL.md** — Current universal API and safety reference
 - ✅ **README.md** — Updated with quick start
 - ✅ **openapi.yaml** — Machine-readable API spec
 
 ### Core Implementation
-- ✅ **mcp-server/** — MCP protocol implementation (13 tools)
+- ✅ **mcp-server/** — MCP protocol implementation (19 tools)
 - ✅ **schemas/** — JSON validation for all content types
 - ✅ **examples/** — 4 production-ready workflows
 - ✅ **tests/** — Validation suite
@@ -233,7 +233,7 @@ Velai Desktop App:
 
 ### For Developers
 - ✅ **Complete API** — 12 endpoints, full CRUD
-- ✅ **Well documented** — 18,000+ words
+- ✅ **Well documented** — synchronized current contract and platform guides
 - ✅ **Machine-readable** — OpenAPI spec
 - ✅ **Production-ready** — Error handling included
 - ✅ **Examples** — Copy-paste workflows

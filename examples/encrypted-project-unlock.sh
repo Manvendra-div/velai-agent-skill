@@ -33,15 +33,19 @@ echo
 # Step 2: Encrypt project (if not already encrypted)
 if [ "$IS_ENCRYPTED" = "false" ]; then
   echo "2. Encrypting project..."
-  PASSWORD="my-secret-password-123"
+  read -r -s -p "Enter a new project password (input hidden): " PASSWORD
+  echo
+  if [ -z "$PASSWORD" ]; then
+    echo "❌ Password cannot be empty"
+    exit 1
+  fi
   
   ENCRYPT_RESULT=$(curl -s -X POST "$API_BASE/api/projects/$PROJECT_ID/password" \
     -H "Content-Type: application/json" \
     -H "X-Agent-Session: $SESSION" \
     -d "{\"password\": \"$PASSWORD\"}")
   
-  echo "✓ Project encrypted with password"
-  echo "  Password: $PASSWORD (keep this safe!)"
+  echo "✓ Project encrypted. Keep the password safe; it is not printed or stored by this script."
   echo
 else
   PASSWORD="$1"
@@ -64,15 +68,15 @@ UNLOCK_RESULT=$(curl -s -X POST "$API_BASE/api/projects/unlock" \
     \"password\": \"$PASSWORD\"
   }")
 
-# Check if unlock succeeded
-if echo "$UNLOCK_RESULT" | jq -e '.project' > /dev/null 2>&1; then
+# Check if unlock succeeded. The API returns repositories, todos, and steps;
+# it does not return a separate project field.
+if echo "$UNLOCK_RESULT" | jq -e '.todos' > /dev/null 2>&1; then
   echo "✓ Project unlocked successfully!"
   echo
   
   TODO_COUNT=$(echo "$UNLOCK_RESULT" | jq '.todos | length')
   STEP_COUNT=$(echo "$UNLOCK_RESULT" | jq '.steps | length')
   
-  echo "  Project: $(echo "$UNLOCK_RESULT" | jq -r '.project.name')"
   echo "  Todos: $TODO_COUNT"
   echo "  Steps: $STEP_COUNT"
   echo

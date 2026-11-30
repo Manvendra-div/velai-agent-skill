@@ -1,216 +1,106 @@
-# Velai Agent Skill — Universal AI Agent Control
+# Velai Universal Agent Package
 
-Control Velai's offline-first workspace from any AI agent platform. This skill provides complete architectural context and a local HTTP API (port 4137) for programmatic workspace management.
+Velai is an offline-first Agentic Context Compiler & Multi-Repo Execution Console. This standalone package provides the universal agent documentation, the v1 OpenAPI contract, JSON step schemas, examples, and a production-ready stdio MCP bridge.
 
-**Supported Platforms:**
-- Claude Desktop (via MCP) ⭐ **Recommended**
-- OpenCode
-- Cursor / Windsurf
-- Cline / Aider
-- Custom MCP servers
-- Any HTTP-capable agent framework
+**Velai Desktop must be installed and running locally.** The MCP server is only a typed bridge to the local daemon at `http://127.0.0.1:4137`; it is not a database, does not duplicate business logic, and does not execute commands itself.
 
----
+## Compatibility
 
-## ⚡ Quick Start (2 minutes)
+| Contract | Version |
+|---|---|
+| Skill package | 1.0.0 |
+| MCP package | 1.0.0 |
+| Velai API contract | v1 |
+| Minimum Node.js | 18 |
+| Minimum Velai | 0.1.0 |
 
-### Step 1: Install
+## MCP quick start
+
 ```bash
-bash install-velai-skill.sh
+cd /path/to/velai-agent-skill/mcp-server
+npm ci
+npm test
+npm start
 ```
 
-The installer will:
-- ✅ Check prerequisites
-- ✅ Auto-find the skill folder
-- ✅ Ask which platform you use
-- ✅ Install MCP for Claude (or other platform)
-- ✅ Done!
+Claude Desktop local configuration (replace the example with your own absolute path):
 
-**On Windows?** Use: `install-velai-skill.bat`
-
-### Step 2: Restart Your AI Platform
-Close and reopen Claude Desktop (or your chosen platform).
-
-### Step 3: Start Using!
-In Claude, ask:
-```
-Create a Velai project called "My First Project" 
-with a todo "Test the integration"
+```json
+{
+  "mcpServers": {
+    "velai": {
+      "command": "node",
+      "args": ["/absolute/path/to/velai-agent-skill/mcp-server/index.js"],
+      "env": {
+        "VELAI_API_URL": "http://127.0.0.1:4137",
+        "VELAI_SESSION_ID": "claude-desktop"
+      }
+    }
+  }
+}
 ```
 
-Claude does it instantly! ✅
+Published-package configuration uses `npx -y velai-mcp-server` after npm account/name confirmation:
 
----
-
-## 📖 Documentation
-
-**New to Velai with Claude?**
-→ Start here: [AFTER_INSTALL.md](./AFTER_INSTALL.md) (5 min read)
-
-**Want detailed usage examples?**
-→ Read: [HOW_TO_USE_CLAUDE.md](./HOW_TO_USE_CLAUDE.md) (complete guide)
-
-**Need quick setup?**
-→ Check: [QUICKSTART.md](./QUICKSTART.md) (for all platforms)
-
-**Full API reference?**
-→ See: [SKILL.md](./SKILL.md) (18,000+ words)
-
-**Deployment guide?**
-→ Read: [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) (for teams)
-
----
-
-## 🎯 What You Can Do
-
-### In Claude Desktop (Easiest)
-
-Ask Claude naturally:
-```
-"Create a Velai project for Q4 goals with todos 
-for each quarter objective"
+```json
+{
+  "mcpServers": {
+    "velai": {
+      "command": "npx",
+      "args": ["-y", "velai-mcp-server"],
+      "env": {
+        "VELAI_API_URL": "http://127.0.0.1:4137",
+        "VELAI_SESSION_ID": "claude-desktop"
+      }
+    }
+  }
+}
 ```
 
-Claude handles everything via MCP tools! No configuration needed.
+Other clients can launch the same stdio command. See `HOW_TO_USE_CLAUDE.md` for Claude, Cursor, Cline, Windsurf, and OpenCode setup patterns.
 
-### In OpenCode
+## What is exposed
+
+The 19 MCP tools cover workspace data, compiled task context, project/repository/todo/step CRUD, project passwords and unlock, execution reports, Velai-owned verification, and batch deletion. See `ROUTE_TOOL_PARITY.md`, `openapi.yaml`, and `mcp-server/src/schemas.js` for the synchronized contract.
+
+Mutations send `X-Agent-Session` and wait for Velai's desktop approval. A 403 means: click **Allow access** in Velai, then retry with the same session ID. The bridge never retries mutations automatically. Deletions clearly warn about cascade and irreversibility. Verification is powerful and is executed only by Velai under its policy.
+
+## Configuration
+
+- `VELAI_API_URL` — default `http://127.0.0.1:4137`
+- `VELAI_SESSION_ID` — default `mcp-server-session`
+- `VELAI_REQUEST_TIMEOUT_MS` — default `10000`
+
+No credentials or API keys are stored in this repository. Passwords are sent to the local unlock/password endpoint only and are not persisted by the bridge.
+
+## Validation
+
+With Velai stopped, run the package tests:
+
 ```bash
-opencode skill install /path/to/velai-agent-skill
+cd mcp-server
+npm ci
+node --check index.js
+npm test
+npm pack --dry-run
 ```
 
-### In Cursor / Windsurf
-Add to `.cursorrules`:
-```
-Include context from: /path/to/velai-agent-skill/SKILL.md
-```
+With Velai running, `bash tests/validation.sh` checks the live API and documentation. Desktop validation remains:
 
-### Manual Setup (Advanced)
-See [Installation by Platform](#installation-by-platform) below.
-
----
-
-## What You Can Do
-
-**Read:** Inspect projects, todos, steps without permission prompts
 ```bash
-curl http://127.0.0.1:4137/api/data | jq '.projects'
+cd /path/to/velai
+bunx tsc --noEmit
+bun run test
+cd src-tauri && cargo test
 ```
 
-**Create & Modify:** Add/edit todos with rich content (markdown, code, checklists, tables)
-```bash
-# Requires one-time user approval via desktop prompt
-```
+## Files
 
-**Organize:** Reorder, archive, encrypt projects and todos
-
-**Automate:** Batch operations, unlock encrypted projects, generate reports
-
----
-
-## Architecture
-
-```
-Project (active | archived | encrypted)
- └── Todo (todo | in_progress | done · priority · due date · tags)
-      └── Step (markdown | code | checklist | link | table)
-```
-
-- **Local-first:** All data stored in SQLite on your machine
-- **Offline:** No cloud sync, accounts, or network calls
-- **Private:** Projects can be password-protected (PBKDF2-SHA256)
-- **Real-time:** Desktop UI updates instantly on mutations
-
----
-
-## Files in This Package
-
-| File | Purpose |
-|------|---------|
-| `SKILL.md` | Main agent instructions (start here) |
-| `openapi.yaml` | Complete API specification (3.1 with all schemas) |
-| `mcp-server/` | MCP protocol implementation for Claude Desktop & others |
-| `opencode/` | OpenCode skill packaging |
-| `schemas/` | JSON Schema validation for step content types |
-| `examples/` | Copy-paste workflows in bash, Python, JavaScript |
-| `tests/` | Validation suite & health checks |
-
----
-
-## Documentation Map
-
-1. **New to Velai?** → Read [SKILL.md](./SKILL.md) (complete skill reference)
-2. **Need API details?** → See [openapi.yaml](./openapi.yaml) (machine-readable contract)
-3. **Copy-paste a workflow?** → Check [examples/](./examples/) directory
-4. **Want to validate locally?** → Run [tests/validation.sh](./tests/validation.sh)
-5. **Building an integration?** → Use [openapi.yaml](./openapi.yaml) with your code generator
-
----
-
-## Common Workflows
-
-### Inspect Your Workspace
-```bash
-curl http://127.0.0.1:4137/api/data | jq '.projects[] | {id, name, is_encrypted}'
-```
-
-### Create a Project with Multi-Step Todo
-See [examples/create-project-workflow.sh](./examples/create-project-workflow.sh)
-
-### Automate Task Cleanup
-See [examples/batch-operations.sh](./examples/batch-operations.sh)
-
-### Access an Encrypted Project
-See [examples/encrypted-project-unlock.sh](./examples/encrypted-project-unlock.sh)
-
----
-
-## Error Handling
-
-| Error | Solution |
-|-------|----------|
-| `ECONNREFUSED` | Launch Velai desktop app |
-| `403 Forbidden` | Check desktop app for permission prompt, click "Allow access" |
-| `401 Unauthorized` | Wrong encryption password for project |
-| `400 Bad Request` | Step content doesn't match schema for its kind |
-
-See [SKILL.md](./SKILL.md) for full error matrix.
-
----
-
-## Security
-
-- **Session-based:** First mutation prompts user for approval
-- **Local-only:** API only accessible from `127.0.0.1` (no network exposure)
-- **Encryption:** Projects can be password-protected
-- **Audit:** All mutations timestamped in database
-
----
-
-## API Response Time
-
-- **Read operations:** < 50ms
-- **Write operations:** < 100ms
-- **Real-time UI sync:** < 100ms
-
----
-
-## License
-
-Velai is proprietary software. This skill package follows the same license.
-
----
-
-## Support
-
-- **Questions?** See [SKILL.md](./SKILL.md) troubleshooting section
-- **Found a bug?** [Open an issue](https://github.com/Manvendra-div/velai/issues)
-- **API changes?** Check [CHANGELOG.md](./CHANGELOG.md)
-
----
-
-## Version
-
-- **Skill version:** 1.0.0
-- **API version:** 1.0.0 (Velai 0.1.0+)
-- **Updated:** 2026-11-12
-
+- `mcp-server/` — publishable stdio package
+- `openapi.yaml` — actual Rust Axum API v1
+- `ROUTE_TOOL_PARITY.md` — route/tool/auth audit
+- `SKILL.md` — universal agent instructions
+- `schemas/` — typed step-content schemas
+- `examples/` — HTTP workflows
+- `tests/validation.sh` — live/API and package validation
+- `RELEASE_CHECKLIST.md` — release gates and manual npm steps

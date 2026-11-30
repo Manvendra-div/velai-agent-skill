@@ -1,13 +1,11 @@
-#!/bin/bash
-# Velai Agent Skill Validation Suite
-# Tests API connectivity, schema validation, and core workflows
+#!/usr/bin/env bash
+# Velai Agent Skill Validation Suite. MCP tests are offline; live checks are optional.
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-API_BASE="http://127.0.0.1:4137"
-SESSION="validation-suite"
+API_BASE="${VELAI_API_URL:-http://127.0.0.1:4137}"
 
 # Colors
 GREEN='\033[0;32m'
@@ -17,18 +15,31 @@ NC='\033[0m' # No Color
 
 echo -e "${GREEN}=== Velai Agent Skill Validation Suite ===${NC}\n"
 
-# Test 1: Check Velai API accessibility
-echo "[Test 1] Checking Velai API accessibility..."
+echo "[Test 1] Checking standalone MCP package..."
+(cd "$PROJECT_DIR/mcp-server" && npm ci --ignore-scripts >/dev/null && node --check index.js && npm test)
+echo -e "${GREEN}✓ MCP package tests passed${NC}\n"
+
+echo "[Test 2] Checking contract and documentation files..."
+for required_file in openapi.yaml README.md SKILL.md CHANGELOG.md AFTER_INSTALL.md HOW_TO_USE_CLAUDE.md DEPLOYMENT_GUIDE.md ROUTE_TOOL_PARITY.md RELEASE_CHECKLIST.md opencode/skill.json; do
+  test -f "$PROJECT_DIR/$required_file" || { echo -e "${RED}✗ Missing $required_file${NC}"; exit 1; }
+done
+grep -q '/api/tasks/{id}/verify' "$PROJECT_DIR/openapi.yaml"
+grep -q '/api/tasks/{id}/execution' "$PROJECT_DIR/openapi.yaml"
+grep -q 'repository_ids' "$PROJECT_DIR/openapi.yaml"
+echo -e "${GREEN}✓ Contract and documentation files are present${NC}\n"
+
+# Test 3: Check Velai API accessibility when the desktop app is running
+echo "[Test 3] Checking optional Velai API accessibility..."
 if curl -s -f "$API_BASE/api/data" > /dev/null; then
   echo -e "${GREEN}✓ API is accessible${NC}\n"
 else
-  echo -e "${RED}✗ FAIL: Cannot connect to Velai at $API_BASE${NC}"
-  echo "Make sure Velai desktop app is running"
-  exit 1
+  echo -e "${YELLOW}⚠ Velai Desktop is not running; skipping live API checks${NC}\n"
+  echo -e "${GREEN}=== Offline validation complete ===${NC}"
+  exit 0
 fi
 
-# Test 2: Validate workspace data structure
-echo "[Test 2] Validating workspace data structure..."
+# Test 4: Validate workspace data structure
+echo "[Test 4] Validating workspace data structure..."
 WORKSPACE=$(curl -s "$API_BASE/api/data")
 
 # Check top-level keys
@@ -93,7 +104,7 @@ for kind in markdown code checklist link table; do
   
   if [ ! -f "$SCHEMA_FILE" ]; then
     echo -e "${YELLOW}⚠ Schema file missing: $kind${NC}"
-    ((SCHEMA_ERRORS++))
+    SCHEMA_ERRORS=$((SCHEMA_ERRORS + 1))
     continue
   fi
   
@@ -146,15 +157,15 @@ echo "[Test 9] Verifying documentation..."
 DOCS_FOUND=0
 
 if [ -f "$PROJECT_DIR/README.md" ]; then
-  ((DOCS_FOUND++))
+    DOCS_FOUND=$((DOCS_FOUND + 1))
 fi
 
 if [ -f "$PROJECT_DIR/SKILL.md" ]; then
-  ((DOCS_FOUND++))
+    DOCS_FOUND=$((DOCS_FOUND + 1))
 fi
 
 if [ -f "$PROJECT_DIR/opencode/skill.json" ]; then
-  ((DOCS_FOUND++))
+    DOCS_FOUND=$((DOCS_FOUND + 1))
 fi
 
 if [ $DOCS_FOUND -eq 3 ]; then
@@ -170,7 +181,7 @@ EXAMPLE_COUNT=0
 
 for script in create-project-workflow.sh batch-operations.sh encrypted-project-unlock.sh daily-standup-report.py; do
   if [ -f "$EXAMPLES_DIR/$script" ]; then
-    ((EXAMPLE_COUNT++))
+    EXAMPLE_COUNT=$((EXAMPLE_COUNT + 1))
   fi
 done
 

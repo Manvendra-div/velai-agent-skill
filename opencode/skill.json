@@ -3,7 +3,7 @@
   "id": "velai-agent-control",
   "name": "Velai Agent Control",
   "version": "1.0.0",
-  "description": "AI agent control interface for Velai offline-first task manager. Provides complete architectural context and local HTTP API reference (port 4137) for managing Projects → Todos → Steps with 5 content kinds.",
+  "description": "Universal Velai agent skill and local MCP bridge. Velai Desktop must be running at 127.0.0.1:4137; the package exposes the v1 API without a second database or command executor.",
   "author": "Manvendra Singh",
   "license": "LicenseRef-Proprietary",
   "instructions": "instructions.md",
@@ -33,9 +33,11 @@
   ],
   "capabilities": {
     "read": "Query all projects, todos, and steps",
-    "write": "Create and modify workspace entities",
+    "write": "Create and modify workspace entities after desktop approval",
     "encryption": "Encrypt/decrypt projects with passwords",
-    "batch_operations": "Delete multiple items efficiently"
+    "batch_operations": "Delete multiple items efficiently with cascade warnings",
+    "mcp": "Run mcp-server/index.js over stdio",
+    "verification": "Call Velai-owned task verification without executing commands locally"
   },
   "platforms": [
     "opencode",

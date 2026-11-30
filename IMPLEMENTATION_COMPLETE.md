@@ -12,12 +12,12 @@
 ## 📦 Package Contents
 
 ### Core Documentation (3 files)
-- **`SKILL.md`** (18,000+ words) — Complete skill reference with API docs, patterns, troubleshooting
+- **`SKILL.md`** — Current universal skill reference with API docs, safety, and troubleshooting
 - **`README.md`** — Quick-start for all platforms with installation steps
 - **`openapi.yaml`** — OpenAPI 3.1 specification (machine-readable contract)
 
 ### MCP Server Implementation (2 files)
-- **`mcp-server/index.js`** — Full MCP protocol implementation with 13 tools
+- **`mcp-server/index.js`** — MCP stdio entrypoint for 19 tools
 - **`mcp-server/package.json`** — Dependencies and build config
 
 ### Platform Integration (2 files)
@@ -55,7 +55,7 @@ git clone https://github.com/Manvendra-div/velai-agent-skill.git
 cd velai-agent-skill
 
 # Or use local version
-cd /home/manvendrasingh/projects/velai-agent-skill
+cd /path/to/velai-agent-skill
 ```
 
 ### 2. Verify Velai is Running
@@ -120,7 +120,7 @@ aider --read /path/to/velai-agent-skill/SKILL.md
 
 | Document | Purpose | Length |
 |----------|---------|--------|
-| **SKILL.md** | Complete agent reference | 18,000 words |
+| **SKILL.md** | Current universal agent reference | Synchronized contract |
 | **README.md** | Installation & platform setup | Quick start |
 | **openapi.yaml** | Machine-readable API contract | Full OpenAPI 3.1 |
 | **examples/** | Copy-paste workflows | 4 implementations |
@@ -254,7 +254,7 @@ X-Agent-Session: <your-session-id>
 1. **Read operations** are always available (no prompt)
 2. **First mutation** shows desktop permission prompt
 3. **User must approve** within 60 seconds
-4. **Subsequent requests** bypass prompt for 24 hours
+4. **Subsequent requests** use Velai's trusted-session behavior until it expires or the app restarts
 5. **Encrypted projects** require password via `/api/projects/unlock`
 6. **Session ID** included in `X-Agent-Session` header for tracking
 
@@ -278,13 +278,13 @@ X-Agent-Session: <your-session-id>
 ✅ **Universal Compatibility** — Works across all major agent platforms  
 ✅ **Complete API** — 12 endpoints covering full workspace CRUD  
 ✅ **5 Step Kinds** — Markdown, code, checklist, link, table  
-✅ **Encryption** — PBKDF2-SHA256 project protection  
+✅ **Encryption** — Project protection owned by Velai Desktop
 ✅ **Batch Operations** — Delete multiple items efficiently  
 ✅ **Real-time Sync** — Desktop UI updates instantly  
 ✅ **Session Auth** — Permission prompts prevent unauthorized access  
 ✅ **Copy-Paste Examples** — 4 production-ready workflows  
 ✅ **JSON Schemas** — Validation for all content types  
-✅ **Comprehensive Docs** — 18,000+ word reference manual  
+✅ **Synchronized Docs** — Current route/tool/OpenAPI reference
 
 ---
 
@@ -322,7 +322,7 @@ curl http://127.0.0.1:4137/api/data
 |-----------|------|--------------|
 | SKILL.md | ~80 KB | — |
 | openapi.yaml | ~45 KB | — |
-| mcp-server/index.js | ~20 KB | axios, @modelcontextprotocol/sdk |
+| mcp-server/index.js | stdio entrypoint | MCP SDK, native fetch |
 | examples/ | ~15 KB | — (bash, Python 3, curl) |
 | schemas/ | ~8 KB | — |
 | Total | ~168 KB | 2 npm packages |
@@ -367,4 +367,3 @@ See LICENSE file for details.
 **Ready to go!** 🚀
 
 Your Velai Agent Skill is fully functional and ready for production use across all major AI agent platforms.
-

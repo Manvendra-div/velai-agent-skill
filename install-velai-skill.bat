@@ -121,7 +121,7 @@ REM Ask user if not found
 echo [3/5] Locate Velai Agent Skill folder
 echo.
 if "!SKILL_PATH!"=="" (
-    echo Example: C:\Users\John\projects\velai-agent-skill
+    echo Example: C:\path\to\velai-agent-skill
     set /p SKILL_PATH="Enter full path: "
 )
 

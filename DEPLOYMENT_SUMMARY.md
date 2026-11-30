@@ -3,7 +3,7 @@
 **Project:** Universal AI Agent Skill for Velai Workspace Control  
 **Status:** ✅ Complete & Production Ready  
 **Date:** November 12, 2026  
-**Location:** `/home/manvendrasingh/projects/velai-agent-skill`
+**Location:** The standalone `velai-agent-skill` repository. Use the local path where you cloned or extracted it.
 
 ---
 
@@ -14,7 +14,7 @@ A **foolproof, universal agent skill** that enables any AI agent platform (Claud
 ### Deliverables Checklist
 
 - ✅ **Core Documentation** (3 files)
-  - 18,000+ word SKILL.md reference manual
+  - Current SKILL.md universal agent reference
   - README with multi-platform installation
   - IMPLEMENTATION_COMPLETE.md deployment guide
 
@@ -25,7 +25,7 @@ A **foolproof, universal agent skill** that enables any AI agent platform (Claud
 
 - ✅ **MCP Server Implementation** (2 files)
   - Full Node.js MCP protocol implementation
-  - 13 tools covering complete CRUD operations
+  - 19 tools covering the current agent-safe API
   - Error handling with helpful diagnostics
 
 - ✅ **Platform Integration** (2 files)
@@ -55,7 +55,7 @@ A **foolproof, universal agent skill** that enables any AI agent platform (Claud
 ```
 velai-agent-skill/
 ├── README.md                          # Quick-start (all platforms)
-├── SKILL.md                          # 18,000-word reference manual
+├── SKILL.md                          # Current universal agent reference
 ├── IMPLEMENTATION_COMPLETE.md        # Deployment guide
 ├── DEPLOYMENT_SUMMARY.md             # This file
 ├── openapi.yaml                      # OpenAPI 3.1 specification
@@ -64,7 +64,7 @@ velai-agent-skill/
 ├── .gitignore                        # Safe version control
 │
 ├── mcp-server/
-│   ├── index.js                      # MCP protocol implementation (13 tools)
+│   ├── index.js                      # MCP protocol implementation (19 tools)
 │   └── package.json                  # Dependencies & config
 │
 ├── opencode/
@@ -95,7 +95,7 @@ velai-agent-skill/
 | Metric | Value |
 |--------|-------|
 | **Total Lines of Code** | 3,699+ |
-| **Documentation** | 18,000+ words |
+| **Documentation** | Universal current contract |
 | **API Endpoints** | 12 (full CRUD) |
 | **MCP Tools** | 13 (complete coverage) |
 | **Step Content Kinds** | 5 (all supported) |
@@ -125,7 +125,7 @@ velai-agent-skill/
 ### Production-Ready
 - ✅ Error handling (7 error types with solutions)
 - ✅ Input validation (JSON schemas)
-- ✅ Security (PBKDF2-SHA256 encryption)
+- ✅ Security delegated to Velai Desktop's local encryption and approval flow
 - ✅ Performance (30–150ms latencies)
 - ✅ Documentation (comprehensive and searchable)
 
@@ -177,7 +177,7 @@ curl http://127.0.0.1:4137/api/data | jq
 
 # Unlock encrypted project
 curl -X POST http://127.0.0.1:4137/api/projects/unlock \
-  -d '{"project_id": "uuid", "password": "secret"}'
+  -d '{"project_id": "uuid", "password": "<enter-password-locally>"}'
 ```
 
 ### Write Operations (Requires Desktop Approval)
@@ -248,7 +248,7 @@ python3 examples/daily-standup-report.py
 ## ✨ Highlights
 
 ### Documentation Excellence
-- **18,000+ words** covering every scenario
+- Current route, tool, and safety guidance
 - **13 sections** with progressive detail
 - **Error matrix** with solutions for 7 error types
 - **Best practices** with real-world patterns
@@ -262,7 +262,7 @@ python3 examples/daily-standup-report.py
 - **Error response** definitions
 
 ### MCP Implementation Robustness
-- **13 tools** covering all operations
+- **19 tools** covering all agent-safe operations
 - **Comprehensive error handling**
 - **Helpful error messages** (diagnostics)
 - **Session management** built-in
@@ -286,7 +286,7 @@ python3 examples/daily-standup-report.py
 - User must explicitly approve each new session
 
 ### Encryption
-- PBKDF2-SHA256 for project passwords
+- Project password handling remains owned by Velai Desktop
 - Optional project encryption
 - Encrypted projects hidden until unlocked
 - Password never stored in plaintext
@@ -464,4 +464,3 @@ The Velai Agent Skill is **production-ready** and can be deployed immediately.
 All components are in place, tested, and documented.
 
 **Ready to empower agents with Velai workspace control.** 🚀
-

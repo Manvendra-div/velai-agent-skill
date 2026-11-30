@@ -22,7 +22,7 @@ Check you have:
 
 - ✅ **Velai desktop app** — [Download here](https://github.com/Manvendra-div/velai/releases)
 - ✅ **Claude Desktop** OR **OpenCode** OR **Cursor** — Pick one
-- ✅ **Node.js** (only for Claude) — [Download here](https://nodejs.org)
+- ✅ **Node.js 18+** (for the stdio MCP bridge) — [Download here](https://nodejs.org)
 
 ---
 
@@ -49,7 +49,7 @@ Then follow the on-screen prompts. Done! ✅
 **Step 1:** Install MCP server
 ```bash
 cd mcp-server
-npm install
+npm ci
 ```
 
 **Step 2:** Edit Claude config
@@ -64,7 +64,11 @@ Add this:
   "mcpServers": {
     "velai": {
       "command": "node",
-      "args": ["/full/path/to/velai-agent-skill/mcp-server/index.js"]
+      "args": ["/absolute/path/to/velai-agent-skill/mcp-server/index.js"],
+      "env": {
+        "VELAI_API_URL": "http://127.0.0.1:4137",
+        "VELAI_SESSION_ID": "claude-desktop"
+      }
     }
   }
 }
@@ -136,8 +140,8 @@ More? See **SKILL.md** section 7 (Troubleshooting).
 
 ## What's Included
 
-- 📖 **SKILL.md** — Complete reference (18,000+ words)
-- 🔌 **MCP Server** — For Claude Desktop
+- 📖 **SKILL.md** — Current universal agent reference
+- 🔌 **MCP Server** — 19-tool stdio bridge for Claude, Cursor, Cline, Windsurf, and OpenCode
 - 📚 **Examples** — Copy-paste workflows
 - 🧪 **Tests** — Validation scripts
 - 🛠️ **OpenAPI spec** — Full API contract
