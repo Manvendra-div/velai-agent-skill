@@ -10,22 +10,27 @@ This skill activates when you mention Velai, local task management, or want to c
 
 ### What is Velai?
 
-Velai is an **offline-first desktop workspace** that structures work hierarchically:
-- **Projects** are containers for related work (active or archived)
-- **Todos** are actionable tasks with priority, due dates, and tags
-- **Steps** are the *how* behind each todo — richly formatted in 5 distinct kinds
+Velai is an **offline-first Agentic Context Compiler & Multi-Repo Execution Console**:
+- **Projects** group commercial software work (active, archived, or encrypted)
+- **Repositories** connect local Git codebases and expose branch, commit, and dirty state
+- **Todos** are task contracts with priority, due dates, tags, and acceptance steps
+- **Compiled contexts** combine criteria, diffs, and targeted file slices within token budgets
+- **Execution runs** record agent sessions, commits, statuses, verification output, and logs
 
 ```
 Project (active | archived | encrypted)
- └── Todo (status: todo | in_progress | done)
-      └── Step (kind: markdown | code | checklist | link | table)
+ ├── Repository (path · branch · HEAD · clean/dirty)
+ └── Task / Todo (status: todo | in_progress | done)
+      ├── Step (markdown | code | checklist | link | table)
+      ├── Compiled context (token budget · diffs · file slices)
+      └── Execution runs (session · commit · verification logs)
 ```
 
 **Key properties:**
 - **Local-first:** SQLite database on the user's machine, no cloud sync
 - **Offline:** Fully functional without network access
 - **Private:** Projects can be password-protected with PBKDF2-SHA256 encryption
-- **Real-time:** Desktop UI updates instantly when you mutate data via the API
+- **Real-time:** Desktop UI updates instantly when agents mutate data, refresh Git state, or report execution
 
 ---
 
@@ -314,6 +319,11 @@ Content-Type: application/json
 | Operation | Method | Endpoint | Auth | Status |
 |-----------|--------|----------|------|--------|
 | Get workspace | GET | `/api/data` | — | ✅ |
+| Get task context | GET | `/api/tasks/:id/context` | — | ✅ |
+| Report execution | POST | `/api/tasks/:id/execution` | ✓ | ✅ |
+| Connect repository | POST | `/api/repositories` | ✓ | ✅ |
+| Refresh repository | POST | `/api/repositories/:id/refresh` | — | ✅ |
+| Disconnect repository | DELETE | `/api/repositories/:id` | ✓ | ✅ |
 | Unlock project | POST | `/api/projects/unlock` | — | ✅ |
 | Create project | POST | `/api/projects` | ✓ | ✅ |
 | Update project | PUT | `/api/projects/:id` | ✓ | ✅ |
@@ -368,6 +378,19 @@ curl http://127.0.0.1:4137/api/data
       "order_index": 0
     }
   ],
+  "repositories": [
+    {
+      "id": "uuid",
+      "project_id": "uuid",
+      "name": "velai",
+      "path": "/home/user/projects/velai",
+      "active_branch": "main",
+      "head_commit": "a1b2c3d",
+      "is_dirty": false,
+      "created_at": 1694524800000,
+      "updated_at": 1694611200000
+    }
+  ],
   "steps": [
     {
       "id": "uuid",
@@ -381,6 +404,97 @@ curl http://127.0.0.1:4137/api/data
     }
   ]
 }
+```
+
+---
+
+### GET /api/tasks/:id/context
+
+Compile and retrieve a token-budgeted, hallucination-resistant context package for a specific task. Gathers task specifications, acceptance criteria steps, multi-repo workspace states, active Git diffs, and targeted file slices.
+
+**Request:**
+```bash
+curl http://127.0.0.1:4137/api/tasks/TODO_ID/context
+```
+
+**Response (200 OK):**
+```json
+{
+  "todo_id": "TODO_ID",
+  "project_name": "Velai Core",
+  "task_title": "Implement rate limiting",
+  "token_budget": 8192,
+  "estimated_tokens": 3420,
+  "estimated_savings_pct": 58.2,
+  "prompt_package": "# Task Specification: Implement rate limiting\n...",
+  "sections": {
+    "task_contract": "# Task Specification...",
+    "repository_states": "## Multi-Repository Workspace Environment...",
+    "git_diffs": "### Working Tree Diff: velai...",
+    "file_slices": [...],
+    "guardrails": "## Anti-Hallucination & Execution Guardrails..."
+  }
+}
+```
+
+---
+
+### POST /api/tasks/:id/execution
+
+Record an agent execution run outcome against a task (e.g. success, failure, commit hash, logs).
+
+**Request:**
+```bash
+curl -X POST http://127.0.0.1:4137/api/tasks/TODO_ID/execution \
+  -H "Content-Type: application/json" \
+  -H "X-Agent-Session: my-session" \
+  -d '{
+    "session_id": "claude-code",
+    "commit_hash": "a1b2c3d",
+    "status": "success",
+    "logs": "All unit tests passed cleanly."
+  }'
+```
+
+---
+
+### POST /api/repositories
+
+Connect an existing local Git repository to a project. Inspects active branch, commit hash, and dirty status.
+
+**Request:**
+```bash
+curl -X POST http://127.0.0.1:4137/api/repositories \
+  -H "Content-Type: application/json" \
+  -H "X-Agent-Session: my-session" \
+  -d '{
+    "project_id": "PROJECT_ID",
+    "path": "/absolute/path/to/git-repo",
+    "name": "backend-api"
+  }'
+```
+
+---
+
+### POST /api/repositories/:id/refresh
+
+Re-inspect active Git branch, HEAD commit, and dirty state.
+
+**Request:**
+```bash
+curl -X POST http://127.0.0.1:4137/api/repositories/REPO_ID/refresh
+```
+
+---
+
+### DELETE /api/repositories/:id
+
+Disconnect and remove a registered Git repository from Velai.
+
+**Request:**
+```bash
+curl -X DELETE http://127.0.0.1:4137/api/repositories/REPO_ID \
+  -H "X-Agent-Session: my-session"
 ```
 
 ---
@@ -1201,4 +1315,3 @@ Typical latencies (local network):
 - [ ] Encrypted project is unlocked (if needed)
 - [ ] Desktop permission prompt was approved
 - [ ] Network firewall allows localhost:4137
-

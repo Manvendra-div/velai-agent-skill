@@ -90,6 +90,53 @@ components:
           type: integer
           description: Manual ordering index (for future drag-drop)
 
+    Repository:
+      type: object
+      title: Repository
+      description: A connected local Git repository monitored by Velai
+      required:
+        - id
+        - project_id
+        - name
+        - path
+        - is_dirty
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier (read-only)
+        project_id:
+          type: string
+          format: uuid
+          description: Parent project ID (immutable)
+        name:
+          type: string
+          description: Repository display name
+        path:
+          type: string
+          description: Absolute local filesystem path
+        active_branch:
+          type: string
+          nullable: true
+          description: Current active Git branch (e.g. main)
+        head_commit:
+          type: string
+          nullable: true
+          description: Short SHA of HEAD commit
+        is_dirty:
+          type: boolean
+          description: True if working tree has uncommitted modifications
+        created_at:
+          type: integer
+          format: int64
+          description: Registration timestamp in milliseconds (read-only)
+        updated_at:
+          type: integer
+          format: int64
+          description: Last git inspection timestamp in milliseconds (read-only)
+
     Todo:
       type: object
       title: Todo
@@ -201,6 +248,62 @@ components:
           type: integer
           description: Manual ordering within todo
 
+    ExecutionRun:
+      type: object
+      required: [id, task_id, session_id, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        task_id: { type: string, format: uuid }
+        session_id: { type: string }
+        commit_hash: { type: string, nullable: true }
+        status: { type: string, enum: [success, failed, verified] }
+        logs: { type: string, nullable: true }
+        created_at: { type: integer, format: int64 }
+
+    FileSlice:
+      type: object
+      required: [repo_name, relative_path, lines_included, content, estimated_tokens]
+      properties:
+        repo_name: { type: string }
+        relative_path: { type: string }
+        lines_included: { type: integer }
+        content: { type: string }
+        estimated_tokens: { type: integer }
+
+    CompiledContext:
+      type: object
+      required: [todo_id, project_name, task_title, token_budget, estimated_tokens, estimated_savings_pct, prompt_package, sections]
+      properties:
+        todo_id: { type: string, format: uuid }
+        project_name: { type: string }
+        task_title: { type: string }
+        token_budget: { type: integer }
+        estimated_tokens: { type: integer }
+        estimated_savings_pct: { type: number }
+        prompt_package: { type: string }
+        sections:
+          type: object
+          required: [task_contract, repository_states, git_diffs, file_slices, guardrails]
+          properties:
+            task_contract: { type: string }
+            repository_states: { type: string }
+            git_diffs: { type: string }
+            file_slices:
+              type: array
+              items: { $ref: '#/components/schemas/FileSlice' }
+            guardrails: { type: string }
+
+    VerificationResult:
+      type: object
+      required: [success, status, stdout, stderr, duration_ms]
+      properties:
+        success: { type: boolean }
+        status: { type: string, enum: [passed, failed] }
+        exit_code: { type: integer, nullable: true }
+        stdout: { type: string }
+        stderr: { type: string }
+        duration_ms: { type: integer }
+
     MarkdownContent:
       type: object
       title: Markdown Step Content
@@ -300,9 +403,10 @@ components:
     WorkspaceData:
       type: object
       title: Workspace Data
-      description: All projects, todos, and steps (unencrypted only)
+      description: All projects, repositories, todos, and steps (unencrypted only)
       required:
         - projects
+        - repositories
         - todos
         - steps
       properties:
@@ -310,6 +414,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Project'
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Repository'
         todos:
           type: array
           items:
@@ -322,14 +430,19 @@ components:
     UnlockedProjectData:
       type: object
       title: Unlocked Project Data
-      description: Decrypted project with its todos and steps
+      description: Decrypted project with its repositories, todos, and steps
       required:
         - project
+        - repositories
         - todos
         - steps
       properties:
         project:
           $ref: '#/components/schemas/Project'
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Repository'
         todos:
           type: array
           items:
@@ -649,6 +762,179 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+
+  /api/repositories:
+    post:
+      summary: Connect a Git repository
+      operationId: registerRepository
+      description: Connect an existing local Git repository to a project. Inspects branch, commit, and dirty status.
+      tags:
+        - Repositories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - project_id
+                - path
+              properties:
+                project_id:
+                  type: string
+                  format: uuid
+                path:
+                  type: string
+                  description: Absolute path to the Git repository directory
+                name:
+                  type: string
+                  description: Optional display name (defaults to folder name)
+      responses:
+        '200':
+          description: Connected repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Repository'
+        '400':
+          description: Invalid Git path or inspection error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/repositories/{id}/refresh:
+    post:
+      summary: Refresh repository Git status
+      operationId: refreshRepository
+      description: Re-inspect active branch, HEAD commit, and dirty state.
+      tags:
+        - Repositories
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Refreshed repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Repository'
+        '400':
+          description: Error inspecting repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/repositories/{id}:
+    delete:
+      summary: Disconnect repository
+      operationId: deleteRepository
+      description: Disconnect and remove a registered repository from Velai.
+      tags:
+        - Repositories
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Disconnected successfully
+        '403':
+          description: Session not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks/{id}/context:
+    get:
+      summary: Compile token-budgeted task context
+      operationId: getTaskContext
+      tags: [Tasks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Compiled context package
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompiledContext' }
+        '404':
+          description: Task not found or context compilation failed
+
+  /api/tasks/{id}/execution:
+    post:
+      summary: Record agent execution run
+      operationId: reportTaskExecution
+      tags: [Tasks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id, status]
+              properties:
+                session_id: { type: string }
+                commit_hash: { type: string, nullable: true }
+                status: { type: string, enum: [success, failed, verified] }
+                logs: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Execution run recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionRun' }
+
+  /api/tasks/{id}/verify:
+    post:
+      summary: Run task verification command
+      operationId: verifyTask
+      tags: [Tasks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                command_override: { type: string, nullable: true }
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerificationResult' }
+        '403':
+          description: Session not approved
 
   /api/todos:
     post:
@@ -1050,4 +1336,3 @@ tags:
     description: Step CRUD (5 content kinds)
   - name: Batch Operations
     description: Bulk operations
-

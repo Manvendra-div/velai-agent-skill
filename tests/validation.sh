@@ -33,6 +33,7 @@ WORKSPACE=$(curl -s "$API_BASE/api/data")
 
 # Check top-level keys
 if echo "$WORKSPACE" | jq -e '.projects' > /dev/null && \
+   echo "$WORKSPACE" | jq -e '.repositories' > /dev/null && \
    echo "$WORKSPACE" | jq -e '.todos' > /dev/null && \
    echo "$WORKSPACE" | jq -e '.steps' > /dev/null; then
   echo -e "${GREEN}✓ Workspace structure is valid${NC}\n"

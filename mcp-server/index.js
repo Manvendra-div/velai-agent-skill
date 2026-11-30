@@ -151,6 +151,58 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
       },
       {
+        name: "velai_register_repository",
+        description:
+          "Connect a local Git repository to a project. Inspects active branch, HEAD commit, and dirty status.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            project_id: {
+              type: "string",
+              description: "Parent project UUID",
+            },
+            path: {
+              type: "string",
+              description: "Absolute filesystem path to the local Git repository",
+            },
+            name: {
+              type: "string",
+              description: "Optional repository display name (defaults to directory basename)",
+            },
+          },
+          required: ["project_id", "path"],
+        },
+      },
+      {
+        name: "velai_refresh_repository",
+        description:
+          "Re-inspect active Git branch, HEAD commit, and dirty working tree status for a registered repository.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            repository_id: {
+              type: "string",
+              description: "Repository UUID",
+            },
+          },
+          required: ["repository_id"],
+        },
+      },
+      {
+        name: "velai_delete_repository",
+        description: "Disconnect/remove a registered Git repository from Velai.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            repository_id: {
+              type: "string",
+              description: "Repository UUID to delete",
+            },
+          },
+          required: ["repository_id"],
+        },
+      },
+      {
         name: "velai_create_todo",
         description: "Create a new todo within a project.",
         inputSchema: {
@@ -319,6 +371,92 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
       },
       {
+        name: "velai_get_task_context",
+        description:
+          "Compile and return a token-budgeted context package for a specific task (todo ID). Includes task criteria, repo states, active Git diffs, and targeted file slices.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            task_id: {
+              type: "string",
+              description: "Todo/Task UUID",
+            },
+            token_budget: {
+              type: "integer",
+              description: "Maximum token limit (default: 8192)",
+            },
+          },
+          required: ["task_id"],
+        },
+      },
+      {
+        name: "velai_report_task_execution",
+        description:
+          "Record an agent execution run outcome (success, failure, commit hash, logs) for a task.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            task_id: {
+              type: "string",
+              description: "Todo/Task UUID",
+            },
+            session_id: {
+              type: "string",
+              description: "Agent session identifier",
+            },
+            status: {
+              type: "string",
+              enum: ["success", "failed", "verified"],
+              description: "Execution status",
+            },
+            commit_hash: {
+              type: "string",
+              description: "Git commit hash resulting from execution (optional)",
+            },
+            logs: {
+              type: "string",
+              description: "Execution logs or test summary (optional)",
+            },
+          },
+          required: ["task_id", "session_id", "status"],
+        },
+      },
+      {
+        name: "velai_verify_task",
+        description:
+          "Run the automated test verification suite for a task in the target repository. Captures stdout/stderr exit codes and automatically marks the task done upon success.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            task_id: {
+              type: "string",
+              description: "Todo/Task UUID",
+            },
+            command_override: {
+              type: "string",
+              description: "Optional shell test command override (e.g. 'bun test', 'cargo test', 'pytest')",
+            },
+          },
+          required: ["task_id"],
+        },
+      },
+      {
+        name: "velai_verify_task",
+        description:
+          "Run the automated test verification suite for a task in its registered repository. Captures stdout/stderr and marks the task done when the command passes.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            task_id: { type: "string", description: "Todo/task UUID" },
+            command_override: {
+              type: "string",
+              description: "Optional command such as bun test, cargo test, or pytest",
+            },
+          },
+          required: ["task_id"],
+        },
+      },
+      {
         name: "velai_delete_step",
         description: "Delete a step.",
         inputSchema: {
@@ -344,6 +482,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
               items: { type: "string" },
               default: [],
             },
+            repository_ids: {
+              type: "array",
+              items: { type: "string" },
+              default: [],
+            },
             todo_ids: {
               type: "array",
               items: { type: "string" },
@@ -358,8 +501,8 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
       },
     ],
-  }
-);
+  };
+});
 
 // Handle tool calls
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
@@ -370,6 +513,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case "velai_get_workspace": {
         const response = await api.get("/api/data");
         const projectCount = response.data.projects.length;
+        const repositoryCount = response.data.repositories?.length || 0;
         const todoCount = response.data.todos.length;
         const stepCount = response.data.steps.length;
 
@@ -377,7 +521,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           content: [
             {
               type: "text",
-              text: `✓ Workspace loaded: ${projectCount} projects, ${todoCount} todos, ${stepCount} steps\n\n${JSON.stringify(
+              text: `✓ Workspace loaded: ${projectCount} projects, ${repositoryCount} repositories, ${todoCount} todos, ${stepCount} steps\n\n${JSON.stringify(
                 response.data,
                 null,
                 2
@@ -470,6 +614,52 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
       }
 
+      case "velai_register_repository": {
+        const response = await api.post("/api/repositories", {
+          project_id: args.project_id,
+          path: args.path,
+          name: args.name || null,
+        });
+        const repo = response.data;
+        const branch = repo.active_branch || "unknown";
+        const dirty = repo.is_dirty ? " (dirty)" : " (clean)";
+        return {
+          content: [
+            {
+              type: "text",
+              text: `✓ Registered repository "${repo.name}" at branch "${branch}"${dirty} (ID: ${repo.id})`,
+            },
+          ],
+        };
+      }
+
+      case "velai_refresh_repository": {
+        const response = await api.post(`/api/repositories/${args.repository_id}/refresh`);
+        const repo = response.data;
+        const branch = repo.active_branch || "unknown";
+        const dirty = repo.is_dirty ? " (dirty)" : " (clean)";
+        return {
+          content: [
+            {
+              type: "text",
+              text: `✓ Refreshed repository "${repo.name}": branch "${branch}"${dirty}, commit: ${repo.head_commit || "unknown"}`,
+            },
+          ],
+        };
+      }
+
+      case "velai_delete_repository": {
+        await api.delete(`/api/repositories/${args.repository_id}`);
+        return {
+          content: [
+            {
+              type: "text",
+              text: `✓ Disconnected repository (ID: ${args.repository_id})`,
+            },
+          ],
+        };
+      }
+
       case "velai_create_todo": {
         const response = await api.post("/api/todos", {
           project_id: args.project_id,
@@ -506,6 +696,53 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               text: `✓ Updated todo: "${response.data.title}"`,
             },
           ],
+        };
+      }
+
+      case "velai_get_task_context": {
+        const response = await api.get(`/api/tasks/${args.task_id}/context`);
+        const ctx = response.data;
+        return {
+          content: [
+            {
+              type: "text",
+              text: `✓ Compiled context for "${ctx.task_title}" (${ctx.estimated_tokens} tokens, est. ${ctx.estimated_savings_pct.toFixed(1)}% savings):\n\n${ctx.prompt_package}`,
+            },
+          ],
+        };
+      }
+
+      case "velai_report_task_execution": {
+        const response = await api.post(`/api/tasks/${args.task_id}/execution`, {
+          session_id: args.session_id,
+          commit_hash: args.commit_hash || null,
+          status: args.status,
+          logs: args.logs || null,
+        });
+        const run = response.data;
+        return {
+          content: [
+            {
+              type: "text",
+              text: `✓ Recorded execution run ${run.id} for task ${run.task_id}: status "${run.status}"`,
+            },
+          ],
+        };
+      }
+
+      case "velai_verify_task": {
+        const response = await api.post(`/api/tasks/${args.task_id}/verify`, {
+          command_override: args.command_override || null,
+        });
+        const result = response.data;
+        return {
+          content: [
+            {
+              type: "text",
+              text: `${result.success ? "✓ Verification passed" : "✗ Verification failed"} (${result.duration_ms}ms, exit code: ${result.exit_code ?? "N/A"})\n\n${result.stdout || result.stderr}`,
+            },
+          ],
+          isError: !result.success,
         };
       }
 
@@ -570,6 +807,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case "velai_batch_delete": {
         const totalCount =
           (args.project_ids?.length || 0) +
+          (args.repository_ids?.length || 0) +
           (args.todo_ids?.length || 0) +
           (args.step_ids?.length || 0);
 
@@ -586,6 +824,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
         await api.post("/api/batch-delete", {
           project_ids: args.project_ids || [],
+          repository_ids: args.repository_ids || [],
           todo_ids: args.todo_ids || [],
           step_ids: args.step_ids || [],
         });
