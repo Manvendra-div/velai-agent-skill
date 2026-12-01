@@ -26,33 +26,29 @@ Check you have:
 
 ---
 
-## Installation (Choose One)
+## Installation
 
-### 🎯 Option 1: Automated (Easiest)
+### Step 1: Install the universal skill
 
-**On macOS/Linux:**
+For compatible agents such as OpenCode, Cursor, Cline, Windsurf, Codex, and Claude Code:
+
 ```bash
-bash install-velai-skill.sh
+npx skills add Manvendra-div/velai-agent-skill
 ```
 
-**On Windows:**
-```cmd
-install-velai-skill.bat
+The skill provides Velai usage instructions. It does not replace the MCP server.
+
+### Step 2: Configure the MCP server
+
+For Claude Desktop and other MCP clients, use the published package:
+
+```text
+npx --yes velai-mcp-server@1.0.1
 ```
 
-Then follow the on-screen prompts. Done! ✅
+### Claude Desktop configuration
 
----
-
-### 🔧 Option 2: Manual (Claude Desktop)
-
-**Step 1:** Install MCP server
-```bash
-cd mcp-server
-npm ci
-```
-
-**Step 2:** Edit Claude config
+Edit Claude's MCP configuration:
 
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
@@ -74,11 +70,11 @@ Add this:
 }
 ```
 
-**Step 3:** Restart Claude Desktop → Done! ✅
+Restart Claude Desktop → Done! ✅
 
 ---
 
-### 📖 Option 3: Other Platforms
+### Other platforms
 
 **OpenCode:**
 ```bash
@@ -150,10 +146,10 @@ More? See **SKILL.md** section 7 (Troubleshooting).
 
 ## Next Steps
 
-1. ✅ Run the installer
-2. ✅ Restart your AI platform
-3. ✅ Ask your agent to create a Velai project
-4. ✅ Check SKILL.md for advanced usage
+1. ✅ Install the skill
+2. ✅ Configure the MCP server
+3. ✅ Restart your AI platform
+4. ✅ Ask your agent to create a Velai project
 
 ---
 
