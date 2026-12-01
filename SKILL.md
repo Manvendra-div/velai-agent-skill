@@ -9,7 +9,7 @@ Velai Desktop must be installed and running locally. The default API is `http://
 ## Compatibility
 
 - Skill package version: **1.0.0**
-- MCP package version: **1.0.0**
+- MCP package version: **1.0.1**
 - Velai API contract: **v1**
 - Minimum Node.js: **18**
 - Minimum Velai version: **0.1.0**

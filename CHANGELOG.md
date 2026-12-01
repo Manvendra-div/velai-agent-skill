@@ -21,3 +21,10 @@
 - Velai API contract: v1
 - Minimum Node.js: 18
 - Minimum Velai: 0.1.0
+
+## [1.0.1] - 2026-12-01
+
+### MCP executable fix
+
+- Fixed the npm/npx executable entrypoint so the stdio server starts through package-manager shims.
+- Kept the package CLI behavior independent of the caller's `process.argv[1]` path.

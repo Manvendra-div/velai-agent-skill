@@ -3,13 +3,12 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { pathToFileURL } from "node:url";
 import { formatToolError } from "./src/errors.js";
 import { callTool, TOOL_DEFINITIONS } from "./src/tools.js";
 
 export function createServer({ client } = {}) {
   const server = new Server(
-    { name: "velai-mcp-server", version: "1.0.0" },
+    { name: "velai-mcp-server", version: "1.0.1" },
     { capabilities: { tools: {} } },
   );
 
@@ -30,9 +29,9 @@ async function main() {
   console.error("Velai MCP server running on stdio");
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error) => {
-    console.error(`Velai MCP server failed to start: ${formatToolError(error)}`);
-    process.exitCode = 1;
-  });
-}
+// index.js is the package's declared executable. Start unconditionally so
+// npm, npx, and package-manager shims all launch the stdio server reliably.
+main().catch((error) => {
+  console.error(`Velai MCP server failed to start: ${formatToolError(error)}`);
+  process.exitCode = 1;
+});
