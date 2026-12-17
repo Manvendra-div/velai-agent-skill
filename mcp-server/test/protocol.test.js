@@ -15,7 +15,7 @@ test("stdio MCP server initializes and lists all tools", async () => {
   await new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error("MCP response timeout")), 3000); const poll = () => messages.some((message) => message.id === 2) ? (clearTimeout(timer), resolve()) : setImmediate(poll); poll(); });
   const response = messages.find((message) => message.id === 2);
   assert.equal(response.error, undefined);
-  assert.equal(response.result.tools.length, 19);
+  assert.equal(response.result.tools.length, 21);
   assert.ok(response.result.tools.every((tool) => tool.inputSchema.type === "object"));
   child.kill();
   await once(child, "exit");

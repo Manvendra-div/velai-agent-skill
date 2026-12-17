@@ -176,6 +176,40 @@ components:
         stdout: { type: string }
         stderr: { type: string }
         duration_ms: { type: integer }
+    FileDiff:
+      type: object
+      required: [path, status, additions, deletions, patch, is_binary]
+      properties:
+        path: { type: string }
+        old_path: { type: [string, 'null'] }
+        status: { type: string }
+        additions: { type: integer }
+        deletions: { type: integer }
+        patch: { type: string }
+        is_binary: { type: boolean }
+    RepositoryDiffReport:
+      type: object
+      required: [repo_id, repo_name, repo_path, is_dirty, files, total_additions, total_deletions]
+      properties:
+        repo_id: { type: string }
+        repo_name: { type: string }
+        repo_path: { type: string }
+        active_branch: { type: [string, 'null'] }
+        head_commit: { type: [string, 'null'] }
+        is_dirty: { type: boolean }
+        files: { type: array, items: { $ref: '#/components/schemas/FileDiff' } }
+        total_additions: { type: integer }
+        total_deletions: { type: integer }
+    TaskDiffReport:
+      type: object
+      required: [task_id, task_title, repositories, total_files_changed, total_additions, total_deletions]
+      properties:
+        task_id: { type: string }
+        task_title: { type: string }
+        repositories: { type: array, items: { $ref: '#/components/schemas/RepositoryDiffReport' } }
+        total_files_changed: { type: integer }
+        total_additions: { type: integer }
+        total_deletions: { type: integer }
     Success:
       type: object
       required: [success]
@@ -337,3 +371,19 @@ paths:
       description: Project and todo deletion cascades. This operation is irreversible.
       requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { project_ids: { type: array, items: { type: string } }, repository_ids: { type: array, items: { type: string } }, todo_ids: { type: array, items: { type: string } }, step_ids: { type: array, items: { type: string } } } } } } }
       responses: { '200': { description: Deleted, content: { application/json: { schema: { $ref: '#/components/schemas/Success' } } } }, '403': { description: Approval denied or expired } }
+  /api/repositories/{id}/diff:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getRepositoryDiff
+      summary: Inspect repository diff report
+      responses:
+        '200': { description: Repository diff report, content: { application/json: { schema: { $ref: '#/components/schemas/RepositoryDiffReport' } } } }
+        '404': { description: Repository not found }
+  /api/tasks/{id}/diff:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      operationId: getTaskDiff
+      summary: Inspect task diff report across connected repositories
+      responses:
+        '200': { description: Task diff report, content: { application/json: { schema: { $ref: '#/components/schemas/TaskDiffReport' } } } }
+        '404': { description: Task not found }

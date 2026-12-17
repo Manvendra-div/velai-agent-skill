@@ -49,7 +49,8 @@ function validateArgs(name, args = {}) {
     case "velai_set_project_password": requireString(args, "project_id"); if (args.password !== null && typeof args.password !== "string") throw new VelaiValidationError("password must be a string or null."); break;
     case "velai_unlock_project": requireString(args, "project_id"); requireString(args, "password"); break;
     case "velai_register_repository": requireString(args, "project_id"); requireString(args, "path"); break;
-    case "velai_refresh_repository": case "velai_delete_repository": requireString(args, "repository_id"); break;
+    case "velai_refresh_repository": case "velai_delete_repository": case "velai_get_repository_diff": requireString(args, "repository_id"); break;
+    case "velai_get_task_diff": requireString(args, "task_id"); break;
     case "velai_create_todo": validateTodoFields(args, true); break;
     case "velai_update_todo": validateTodoFields(args); break;
     case "velai_delete_todo": requireString(args, "todo_id"); break;
@@ -73,6 +74,8 @@ export async function callTool(name, args = {}, client = defaultClient) {
     case "velai_verify_task": return formatVerification(await client.post(`/api/tasks/${encodeURIComponent(args.task_id)}/verify`, { command_override: optionalNullableString(args, "command_override") }));
     case "velai_register_repository": { const entity = await client.post("/api/repositories", { project_id: args.project_id, path: args.path, name: optionalNullableString(args, "name") }); return textResult(entitySummary("Repository registered", entity), entity); }
     case "velai_refresh_repository": { const entity = await client.post(`/api/repositories/${encodeURIComponent(args.repository_id)}/refresh`); return textResult(entitySummary("Repository refreshed", entity), entity); }
+    case "velai_get_repository_diff": { const entity = await client.get(`/api/repositories/${encodeURIComponent(args.repository_id)}/diff`); return textResult(`Repository diff report for ${entity.repository_name ?? args.repository_id} (${entity.files?.length ?? 0} files changed, +${entity.total_additions ?? 0} / -${entity.total_deletions ?? 0})`, entity); }
+    case "velai_get_task_diff": { const entity = await client.get(`/api/tasks/${encodeURIComponent(args.task_id)}/diff`); return textResult(`Task diff report for task ${args.task_id} across ${entity.repositories?.length ?? 0} repository(ies)`, entity); }
     case "velai_delete_repository": await client.delete(`/api/repositories/${encodeURIComponent(args.repository_id)}`); return textResult(`Repository disconnected (ID: ${args.repository_id}). Files on disk were not deleted.`, { id: args.repository_id, success: true });
     case "velai_create_project": { const entity = await client.post("/api/projects", { name: args.name, description: optionalNullableString(args, "description") }); return textResult(entitySummary("Project created", entity), entity); }
     case "velai_update_project": { const entity = await client.put(`/api/projects/${encodeURIComponent(args.project_id)}`, { name: args.name, description: optionalNullableString(args, "description"), status: args.status, order_index: args.order_index }); return textResult(entitySummary("Project updated", entity), entity); }
