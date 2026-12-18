@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0] - 2026-12-18
+
+### New features and OpenAPI endpoints
+
+- Added `velai_get_repository_diff` MCP tool and `/api/repositories/{id}/diff` OpenAPI endpoint for inspecting unified git diffs and file changes.
+- Added `velai_get_task_diff` MCP tool and `/api/tasks/{id}/diff` OpenAPI endpoint for inspecting unified git diff reports across repositories connected to a task's project.
+- Updated compatibility definitions for MCP package version 1.1.0.
+
 ## [1.0.0] - 2026-12-01
 
 ### Production MCP release

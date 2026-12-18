@@ -1,6 +1,6 @@
 {
   "name": "velai-mcp-server",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Secure stdio MCP bridge from Claude, Cursor, Cline, Windsurf, and OpenCode to the local Velai desktop API",
   "main": "index.js",
   "type": "module",

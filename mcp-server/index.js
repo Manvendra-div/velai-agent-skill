@@ -8,7 +8,7 @@ import { callTool, TOOL_DEFINITIONS } from "./src/tools.js";
 
 export function createServer({ client } = {}) {
   const server = new Server(
-    { name: "velai-mcp-server", version: "1.0.1" },
+    { name: "velai-mcp-server", version: "1.1.0" },
     { capabilities: { tools: {} } },
   );
 

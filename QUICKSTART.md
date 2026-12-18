@@ -43,7 +43,7 @@ The skill provides Velai usage instructions. It does not replace the MCP server.
 For Claude Desktop and other MCP clients, use the published package:
 
 ```text
-npx --yes velai-mcp-server@1.0.1
+npx --yes velai-mcp-server@1.1.0
 ```
 
 ### Claude Desktop configuration
