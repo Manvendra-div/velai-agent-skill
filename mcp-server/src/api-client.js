@@ -13,6 +13,7 @@ export class VelaiApiClient {
   constructor({
     baseUrl = process.env.VELAI_API_URL || DEFAULT_BASE_URL,
     sessionId = process.env.VELAI_SESSION_ID || DEFAULT_SESSION_ID,
+    bearerToken = process.env.VELAI_BEARER_TOKEN || "",
     timeoutMs = positiveInteger(process.env.VELAI_REQUEST_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     fetchImpl = globalThis.fetch,
   } = {}) {
@@ -21,11 +22,56 @@ export class VelaiApiClient {
     }
     this.baseUrl = String(baseUrl).replace(/\/$/, "");
     this.sessionId = String(sessionId);
+    this.bearerToken = String(bearerToken);
     this.timeoutMs = positiveInteger(timeoutMs, DEFAULT_TIMEOUT_MS);
     this.fetchImpl = fetchImpl;
+    this._sessionPromise = null;
+  }
+
+  async ensureSession() {
+    if (this.bearerToken) return;
+    if (this._sessionPromise) return this._sessionPromise;
+
+    this._sessionPromise = (async () => {
+      try {
+        const url = new URL(`${this.baseUrl}/api/auth/session`);
+        const response = await this.fetchImpl(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            client_name: this.sessionId,
+            scopes: ["read", "write", "destructive"],
+            ttl_seconds: 86400,
+          }),
+        });
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = { error: text };
+        }
+        if (!response.ok) {
+          throw errorFromResponse(response.status, data);
+        }
+        if (data && data.token) {
+          this.bearerToken = data.token;
+        } else {
+          throw new VelaiApiError("Agent session response missing token", { status: 500, code: "SERVER_ERROR" });
+        }
+      } finally {
+        this._sessionPromise = null;
+      }
+    })();
+
+    return this._sessionPromise;
   }
 
   async request(method, path, { body, query, mutation = false } = {}) {
+    if (path !== "/api/auth/session") {
+      await this.ensureSession();
+    }
+
     const url = new URL(`${this.baseUrl}${path}`);
     if (query) {
       for (const [key, value] of Object.entries(query)) {
@@ -34,6 +80,9 @@ export class VelaiApiClient {
     }
 
     const headers = {};
+    if (this.bearerToken) {
+      headers["Authorization"] = `Bearer ${this.bearerToken}`;
+    }
     if (mutation) headers["X-Agent-Session"] = this.sessionId;
     if (body !== undefined) headers["Content-Type"] = "application/json";
 
