@@ -1,3 +1,8 @@
+---
+name: velai-agent-skill
+description: Universal agent skill for Velai, providing MCP tools and API guidance for compiling context and verifying tasks.
+---
+
 # Velai Universal Agent Skill
 
 ## Architecture and boundary
