@@ -7,9 +7,34 @@ Shows how to fetch completed work from yesterday and format it as markdown.
 
 import requests
 import json
+import os
+import sys
+import pathlib
 from datetime import datetime, timedelta
 
-API_BASE = "http://127.0.0.1:36991"
+def get_api_base():
+    if os.environ.get("VELAI_API_URL"):
+        return os.environ["VELAI_API_URL"]
+    if os.environ.get("VELAI_HTTP_PORT"):
+        return f"http://127.0.0.1:{os.environ['VELAI_HTTP_PORT']}"
+    try:
+        home = pathlib.Path.home()
+        if os.name == "nt":
+            app_data = pathlib.Path(os.environ.get("APPDATA", home / "AppData" / "Roaming"))
+            port_file = app_data / "com.manvendra-singh.velai" / "port"
+        elif sys.platform == "darwin":
+            port_file = home / "Library" / "Application Support" / "com.manvendra-singh.velai" / "port"
+        else:
+            port_file = home / ".local" / "share" / "com.manvendra-singh.velai" / "port"
+        if port_file.exists():
+            port_num = int(port_file.read_text().strip())
+            if 0 < port_num < 65536:
+                return f"http://127.0.0.1:{port_num}"
+    except Exception:
+        pass
+    return "http://127.0.0.1:4137"
+
+API_BASE = get_api_base()
 
 def get_workspace():
     """Fetch all workspace data with session authorization."""

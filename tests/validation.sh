@@ -5,7 +5,37 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-API_BASE="${VELAI_API_URL:-http://127.0.0.1:4137}"
+
+# Determine API base URL dynamically if not set
+get_dynamic_base_url() {
+  if [ -n "$VELAI_API_URL" ]; then
+    echo "$VELAI_API_URL"
+    return
+  fi
+  if [ -n "$VELAI_HTTP_PORT" ]; then
+    echo "http://127.0.0.1:$VELAI_HTTP_PORT"
+    return
+  fi
+  local port_file=""
+  if [[ "$OSTYPE" == "darwin"* ]]; then
+    port_file="$HOME/Library/Application Support/com.manvendra-singh.velai/port"
+  elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
+    port_file="${APPDATA:-$HOME/AppData/Roaming}/com.manvendra-singh.velai/port"
+  else
+    port_file="$HOME/.local/share/com.manvendra-singh.velai/port"
+  fi
+  if [ -f "$port_file" ]; then
+    local p
+    p=$(tr -d '[:space:]' < "$port_file")
+    if [[ "$p" =~ ^[0-9]+$ ]]; then
+      echo "http://127.0.0.1:$p"
+      return
+    fi
+  fi
+  echo "http://127.0.0.1:4137"
+}
+
+API_BASE="$(get_dynamic_base_url)"
 
 # Colors
 GREEN='\033[0;32m'
