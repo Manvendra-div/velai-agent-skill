@@ -1,8 +1,41 @@
+import fs from "fs";
+import path from "path";
+import os from "os";
 import { VelaiApiError, errorFromResponse, mapFetchError } from "./errors.js";
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:4137";
 const DEFAULT_SESSION_ID = "mcp-server-session";
 const DEFAULT_TIMEOUT_MS = 10_000;
+
+function getDynamicBaseUrl() {
+  if (process.env.VELAI_API_URL) {
+    return process.env.VELAI_API_URL;
+  }
+  if (process.env.VELAI_HTTP_PORT) {
+    return `http://127.0.0.1:${process.env.VELAI_HTTP_PORT}`;
+  }
+  try {
+    let appDataDir;
+    const platform = os.platform();
+    const homedir = os.homedir();
+    if (platform === "win32") {
+      appDataDir = path.join(process.env.APPDATA || path.join(homedir, "AppData", "Roaming"), "com.manvendra-singh.velai");
+    } else if (platform === "darwin") {
+      appDataDir = path.join(homedir, "Library", "Application Support", "com.manvendra-singh.velai");
+    } else {
+      appDataDir = path.join(homedir, ".local", "share", "com.manvendra-singh.velai");
+    }
+    const portFile = path.join(appDataDir, "port");
+    if (fs.existsSync(portFile)) {
+      const portContent = fs.readFileSync(portFile, "utf8").trim();
+      const portNum = Number(portContent);
+      if (Number.isInteger(portNum) && portNum > 0 && portNum < 65536) {
+        return `http://127.0.0.1:${portNum}`;
+      }
+    }
+  } catch {}
+  return DEFAULT_BASE_URL;
+}
 
 function positiveInteger(value, fallback) {
   const parsed = Number(value);
@@ -11,7 +44,7 @@ function positiveInteger(value, fallback) {
 
 export class VelaiApiClient {
   constructor({
-    baseUrl = process.env.VELAI_API_URL || DEFAULT_BASE_URL,
+    baseUrl = getDynamicBaseUrl(),
     sessionId = process.env.VELAI_SESSION_ID || DEFAULT_SESSION_ID,
     bearerToken = process.env.VELAI_BEARER_TOKEN || "",
     timeoutMs = positiveInteger(process.env.VELAI_REQUEST_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
