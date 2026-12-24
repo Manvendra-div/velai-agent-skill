@@ -30,17 +30,22 @@ echo -e "${GREEN}✓ Contract and documentation files are present${NC}\n"
 
 # Test 3: Check Velai API accessibility when the desktop app is running
 echo "[Test 3] Checking optional Velai API accessibility..."
-if curl -s -f "$API_BASE/api/data" > /dev/null; then
+AUTH_RES=$(curl -s -X POST "$API_BASE/api/auth/session" \
+  -H "Content-Type: application/json" \
+  -d '{"client_name":"validation-suite","scopes":["read"],"ttl_seconds":300}')
+TOKEN=$(echo "$AUTH_RES" | jq -r '.token // empty')
+
+if [ -n "$TOKEN" ] && curl -s -f -H "Authorization: Bearer $TOKEN" "$API_BASE/api/data" > /dev/null; then
   echo -e "${GREEN}✓ API is accessible${NC}\n"
 else
-  echo -e "${YELLOW}⚠ Velai Desktop is not running; skipping live API checks${NC}\n"
+  echo -e "${YELLOW}⚠ Velai Desktop is not running or session not authorized; skipping live API checks${NC}\n"
   echo -e "${GREEN}=== Offline validation complete ===${NC}"
   exit 0
 fi
 
 # Test 4: Validate workspace data structure
 echo "[Test 4] Validating workspace data structure..."
-WORKSPACE=$(curl -s "$API_BASE/api/data")
+WORKSPACE=$(curl -s -H "Authorization: Bearer $TOKEN" "$API_BASE/api/data")
 
 # Check top-level keys
 if echo "$WORKSPACE" | jq -e '.projects' > /dev/null && \

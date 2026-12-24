@@ -9,12 +9,22 @@ import requests
 import json
 from datetime import datetime, timedelta
 
-API_BASE = "http://127.0.0.1:4137"
+API_BASE = "http://127.0.0.1:36991"
 
 def get_workspace():
-    """Fetch all workspace data."""
+    """Fetch all workspace data with session authorization."""
     try:
-        response = requests.get(f"{API_BASE}/api/data", timeout=5)
+        # Request session token first
+        auth_resp = requests.post(
+            f"{API_BASE}/api/auth/session",
+            json={"client_name": "standup-report-script", "scopes": ["read"], "ttl_seconds": 3600},
+            timeout=5
+        )
+        auth_resp.raise_for_status()
+        token = auth_resp.json().get("token")
+        
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        response = requests.get(f"{API_BASE}/api/data", headers=headers, timeout=5)
         response.raise_for_status()
         return response.json()
     except requests.exceptions.ConnectionError:
